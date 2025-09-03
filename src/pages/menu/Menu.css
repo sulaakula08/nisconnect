@@ -1,0 +1,7 @@
+.menu-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
+.menu-day { position: relative; background: linear-gradient(180deg, color-mix(in oklab, var(--panel) 90%, transparent), var(--panel)); border: 1px solid var(--border); border-radius: 16px; padding: 14px; box-shadow: 0 8px 24px rgba(0,0,0,.12); overflow: hidden; }
+.menu-day::before { content: ""; position: absolute; inset: -30% -10% auto -10%; height: 50%; background: radial-gradient(400px 200px at 20% 30%, color-mix(in oklab, var(--accent-2) 18%, transparent), transparent); pointer-events: none; filter: blur(24px); opacity: .6; }
+.menu-day h3 { margin: 0 0 8px; letter-spacing: .2px; }
+.menu-item { display: grid; grid-template-columns: 120px 1fr; gap: 12px; align-items: center; }
+.menu-item input { background: var(--panel); color: var(--text); border: 1px solid var(--border); padding: 12px 12px; border-radius: 12px; }
+

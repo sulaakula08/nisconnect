@@ -1,0 +1,18 @@
+.theme-toggle { position: relative; }
+.switch { display: inline-grid; grid-auto-flow: column; align-items: center; gap: 10px; background: var(--panel); border: 1px solid var(--border); padding: 10px 14px; border-radius: 999px; cursor: pointer; transition: all .3s ease; position: relative; overflow: hidden; }
+.switch::before { content: ""; position: absolute; inset: 0; background: linear-gradient(45deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; }
+.switch:hover::before { opacity: .08; }
+.switch:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,.2); }
+.thumb { width: 24px; height: 24px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #fff, #bbb); box-shadow: inset 0 -3px 8px rgba(0,0,0,.3); transition: all .5s cubic-bezier(.2,.8,.2,1); position: relative; }
+.thumb[data-mode="dark"] { background: radial-gradient(circle at 30% 30%, #1a1a1a, #000); transform: scale(1.15) rotate(180deg); }
+.thumb[data-mode="light"] { background: radial-gradient(circle at 30% 30%, #fff, #f0f0f0); transform: scale(1.15); }
+.thumb[data-mode="system"] { background: linear-gradient(135deg, var(--accent), var(--accent-2)); transform: scale(1.15) rotate(360deg); }
+.thumb::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; background: linear-gradient(45deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .4s; filter: blur(2px); }
+.thumb[data-mode="system"]::after { opacity: .4; }
+.label { color: var(--muted); font-weight: 700; font-size: 14px; transition: color .3s; }
+.switch:hover .label { color: var(--text); }
+.theme-menu { position: absolute; right: 0; top: calc(100% + 10px); background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 8px; display: grid; gap: 6px; box-shadow: 0 16px 40px rgba(0,0,0,.25); animation: menuIn .2s ease-out; backdrop-filter: blur(8px); }
+.theme-menu button { background: transparent; border: 0; color: var(--text); text-align: left; padding: 10px 12px; border-radius: 10px; cursor: pointer; transition: all .3s; font-weight: 600; }
+.theme-menu button:hover, .theme-menu button.active { background: color-mix(in oklab, var(--accent) 20%, transparent); transform: translateX(4px); }
+@keyframes menuIn { from { opacity: 0; transform: translateY(-8px) scale(.95);} to { opacity: 1; transform: translateY(0) scale(1);} }
+
