@@ -1,6 +1,114 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useMemo } from "react";
 import { useAppStore } from "../../store/useAppStore";
 import "./Admin.css";
+
+function AdminCalendar({ value, onChange }) {
+    // value is a JS Date object
+    const [cursor, setCursor] = useState(
+        () => new Date(value.getFullYear(), value.getMonth(), 1)
+    );
+
+    const year = cursor.getFullYear();
+    const month = cursor.getMonth();
+
+    const firstDay = new Date(year, month, 1);
+    const startWeekday = (firstDay.getDay() + 6) % 7; // Monday=0
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const daysPrevMonth = new Date(year, month, 0).getDate();
+
+    const cells = [];
+    for (let i = startWeekday - 1; i >= 0; i--) {
+        const d = new Date(year, month - 1, daysPrevMonth - i);
+        cells.push({ date: d, outside: true, key: d.toDateString() });
+    }
+    for (let d = 1; d <= daysInMonth; d++) {
+        const date = new Date(year, month, d);
+        cells.push({ date, outside: false, key: date.toDateString() });
+    }
+    while (cells.length % 7 !== 0 || cells.length < 42) {
+        const n = cells.length - (startWeekday + daysInMonth) + 1;
+        const d = new Date(year, month + 1, n);
+        cells.push({ date: d, outside: true, key: d.toDateString() });
+    }
+
+    const isSameDay = (a, b) =>
+        a.getFullYear() === b.getFullYear() &&
+        a.getMonth() === b.getMonth() &&
+        a.getDate() === b.getDate();
+
+    const monthLabel = new Intl.DateTimeFormat(undefined, {
+        month: "long",
+        year: "numeric",
+    }).format(new Date(year, month, 1));
+
+    return (
+        <div className="admin-cal">
+            <div className="admin-cal-header">
+                <button
+                    type="button"
+                    className="btn ghost"
+                    onClick={() => setCursor(new Date(year, month - 1, 1))}
+                >
+                    ‹
+                </button>
+                <div className="admin-cal-title">{monthLabel}</div>
+                <button
+                    type="button"
+                    className="btn ghost"
+                    onClick={() => setCursor(new Date(year, month + 1, 1))}
+                >
+                    ›
+                </button>
+                <button
+                    type="button"
+                    className="btn tiny"
+                    onClick={() =>
+                        setCursor(
+                            new Date(
+                                new Date().getFullYear(),
+                                new Date().getMonth(),
+                                1
+                            )
+                        )
+                    }
+                >
+                    Today
+                </button>
+            </div>
+            <div className="admin-cal-grid">
+                {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => (
+                    <div className="admin-cal-dow" key={d}>
+                        {d}
+                    </div>
+                ))}
+                {cells.map(({ date, outside, key }) => (
+                    <button
+                        type="button"
+                        key={key}
+                        className={
+                            "admin-cal-day" +
+                            (outside ? " outside" : "") +
+                            (isSameDay(date, value) ? " selected" : "")
+                        }
+                        onClick={() => {
+                            // preserve time from current value, set chosen day
+                            const t = new Date(value);
+                            t.setFullYear(
+                                date.getFullYear(),
+                                date.getMonth(),
+                                date.getDate()
+                            );
+                            onChange(t);
+                        }}
+                        title={date.toDateString()}
+                    >
+                        <span className="num">{date.getDate()}</span>
+                    </button>
+                ))}
+            </div>
+        </div>
+    );
+}
 
 export default function Admin() {
     const currentUserId = useAppStore((s) => s.currentUserId);
@@ -16,6 +124,10 @@ export default function Admin() {
     const [label, setLabel] = useState("General");
     const [accent, setAccent] = useState("#7c5cff");
     const [editingId, setEditingId] = useState(null);
+
+    // NEW: createdAt state (Date object). Defaults to now.
+    const [createdAtDate, setCreatedAtDate] = useState(() => new Date());
+
     const pasteRef = useRef(null);
 
     const readFileAsDataUrl = (file) =>
@@ -58,7 +170,8 @@ export default function Admin() {
             title,
             body,
             imageUrl,
-            createdAt: editingId ? Date.now() : Date.now(),
+            // USE chosen date/time, not just now:
+            createdAt: createdAtDate.getTime(),
             authorId: me.id,
             label,
             accent,
@@ -69,6 +182,7 @@ export default function Admin() {
         setLabel("General");
         setAccent("#7c5cff");
         setEditingId(null);
+        setCreatedAtDate(new Date()); // reset to now
     };
 
     const startEdit = (ann) => {
@@ -78,6 +192,8 @@ export default function Admin() {
         setLabel(ann.label || "General");
         setAccent(ann.accent || "#7c5cff");
         setEditingId(ann.id);
+        // load existing createdAt into picker:
+        setCreatedAtDate(new Date(ann.createdAt || Date.now()));
     };
 
     const cancelEdit = () => {
@@ -87,6 +203,28 @@ export default function Admin() {
         setLabel("General");
         setAccent("#7c5cff");
         setEditingId(null);
+        setCreatedAtDate(new Date());
+    };
+
+    // For the datetime-local input binding (keeps it in sync with createdAtDate)
+    const datetimeLocalValue = useMemo(() => {
+        const pad = (n) => String(n).padStart(2, "0");
+        const d = createdAtDate;
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(
+            d.getDate()
+        )}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }, [createdAtDate]);
+
+    const onDatetimeLocalChange = (e) => {
+        const v = e.target.value; // "YYYY-MM-DDTHH:MM"
+        if (!v) return;
+        const [datePart, timePart] = v.split("T");
+        const [y, m, day] = datePart.split("-").map(Number);
+        const [hh, mm] = timePart.split(":").map(Number);
+        const next = new Date(createdAtDate);
+        next.setFullYear(y, m - 1, day);
+        next.setHours(hh, mm, 0, 0);
+        setCreatedAtDate(next);
     };
 
     if (!me?.isAdmin) {
@@ -127,14 +265,32 @@ export default function Admin() {
                         </label>
                     </div>
 
-                    <label>
-                        Accent color
-                        <input
-                            type="color"
-                            value={accent}
-                            onChange={(e) => setAccent(e.target.value)}
-                        />
-                    </label>
+                    <div className="row two">
+                        <label>
+                            Accent color
+                            <input
+                                type="color"
+                                value={accent}
+                                onChange={(e) => setAccent(e.target.value)}
+                            />
+                        </label>
+
+                        {/* NEW: Date & time + inline calendar */}
+                        <div className="date-block">
+                            <span className="date-label">
+                                Publish date & time
+                            </span>
+                            <input
+                                type="datetime-local"
+                                value={datetimeLocalValue}
+                                onChange={onDatetimeLocalChange}
+                            />
+                            <AdminCalendar
+                                value={createdAtDate}
+                                onChange={(d) => setCreatedAtDate(d)}
+                            />
+                        </div>
+                    </div>
 
                     <label>
                         Body
@@ -220,6 +376,9 @@ export default function Admin() {
                             <h4>{ann.title}</h4>
                             <p>{ann.body}</p>
                             {ann.imageUrl && <img src={ann.imageUrl} alt="" />}
+                            <small className="meta-date">
+                                {new Date(ann.createdAt).toLocaleString()}
+                            </small>
                         </div>
                         <div className="ann-actions">
                             <button
@@ -253,6 +412,9 @@ export default function Admin() {
                     </div>
                 )}
                 <p className="card-body">{body || "Body text…"}</p>
+                <div className="card-footer">
+                    <small>Scheduled: {createdAtDate.toLocaleString()}</small>
+                </div>
             </div>
         </main>
     );
